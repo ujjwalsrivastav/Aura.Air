@@ -58,6 +58,12 @@ function generateLocalHeuristicSchedule(persona: PersonaProfile, zone: UrbanZone
       impactNote = 'Switched to electric cooking and wet-swept entryways, preventing localized particulate spike.';
     }
 
+    const inversionLikelihood: 'low' | 'moderate' | 'high' = isMorningInversion
+      ? 'high'
+      : isMiddaySafe
+        ? 'low'
+        : 'moderate';
+
     return {
       hour: h,
       timeLabel: `${h.toString().padStart(2, '0')}:00`,
@@ -65,7 +71,7 @@ function generateLocalHeuristicSchedule(persona: PersonaProfile, zone: UrbanZone
       recommendation,
       predictedAQI: Math.max(30, Math.round(isMorningInversion ? zone.aqi * 1.18 : isMiddaySafe ? zone.aqi * 0.72 : zone.aqi)),
       smogDispersionFactor: isMiddaySafe ? 0.88 : 0.32,
-      inversionLikelihood: isMorningInversion ? 'high' : isMiddaySafe ? 'low' : 'moderate',
+      inversionLikelihood,
       healthImpactNotes: healthNote,
       environmentalOffsetNotes: impactNote,
     };
@@ -74,18 +80,20 @@ function generateLocalHeuristicSchedule(persona: PersonaProfile, zone: UrbanZone
   return {
     generatedAt: Date.now(),
     persona: persona.name,
-    zone: zone.zoneName,
-    overallAssessment: `Aura.Air Analysis: ${zone.zoneName} reports AQI ${zone.aqi} with ${
-      zone.inversionRisk ? 'critical thermal inversion trapping fine particulates' : 'moderate atmospheric ventilation'
-    }. Protection protocol calibrated for ${persona.name}.`,
-    optimalOutdoorWindow: `${safeStart}:00 – ${safeEnd}:00`,
+    optimalOutdoorWindow: {
+      startHour: safeStart,
+      endHour: safeEnd,
+      rationale: zone.inversionRisk
+        ? 'Solar radiation breaks nocturnal thermal boundary layer around noon, maximizing vertical air mixing.'
+        : 'Moderate surface wind dispersion creates safer outdoor errand and ventilation windows.',
+    },
     totalExposureScore: isHighRisk ? 68 : 42,
-    estimatedDailyInhaledDoseReduction: isHighRisk ? '68% particulate reduction via synchronized scheduling' : '48% reduction via clean corridor routing',
-    recommendationsSummary: [
-      `Maintain indoor sanctuary: Run HEPA or Corsi-Rosenthal air cleaner continuously in sleeping quarters.`,
+    carbonOffsetKg: 1.9,
+    generalAdvice: [
+      'Maintain indoor sanctuary: Run HEPA or Corsi-Rosenthal air cleaner continuously in sleeping quarters.',
       `Shift all rigorous outdoor physical activities strictly between ${safeStart}:00 and ${safeEnd}:00.`,
-      `Seal door sweeps with moist draft stoppers during 06:00–10:00 nocturnal inversion settling.`,
-      `Opt for electric subterranean metro lines over congested surface arterial roadways.`,
+      'Seal door sweeps with moist draft stoppers during 06:00–10:00 nocturnal inversion settling.',
+      'Opt for electric subterranean metro lines over congested surface arterial roadways.',
     ],
     hourlySchedule,
   };
